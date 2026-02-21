@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain Quiz with Monetag Ads</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 20px; background-color: #f9f9f9; }
+  h1 { color: #333; font-size: 2em; margin-bottom: 20px; }
+  #question { font-size: 1.5em; margin-bottom: 20px; }
+  .answer { display: block; margin: 10px auto; padding: 12px 20px; background: #4CAF50; color: white; border-radius: 5px; cursor: pointer; max-width: 90%; font-size: 1.2em; transition: background 0.3s; }
+  .answer:hover { background: #45a049; }
+  #ad-container { margin: 20px 0; display: flex; justify-content: center; align-items: center; min-height: 100px; }
+  #score { font-size: 1.2em; margin-top: 20px; color: #555; }
+
+  #feedback {
+    font-size: 1.4em;
+    margin: 15px 0;
+    font-weight: bold;
+  }
+
+  .correct { color: #4CAF50; }
+  .wrong { color: #f44336; }
+
+  .ad-placeholder { width: 100%; max-width: 320px; height: 100px; background: #ddd; color: #555; display: flex; justify-content: center; align-items: center; border: 1px dashed #aaa; margin: 0 auto; font-size: 0.9em; }
+
+  #interstitial-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.6);
+    justify-content: center;
+    align-items: center;
+  }
+  #interstitial-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 350px;
+    width: 90%;
+    text-align: center;
+  }
+  #close-interstitial {
+    margin-top: 15px;
+    padding: 8px 16px;
+    background: #f44336;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  #close-interstitial:hover { background: #d32f2f; }
+</style>
+</head>
+<body>
+
+<h1>Brain Quiz</h1>
+<div id="question"></div>
+<div id="answers"></div>
+<div id="feedback"></div>
+<div id="ad-container"></div>
+<div id="score"></div>
+
+<div id="interstitial-modal">
+  <div id="interstitial-content">
+    <div id="interstitial-ad"></div>
+    <button id="close-interstitial">Close Ad</button>
+  </div>
+</div>
+
+<script>
+let questions = [];
+for(let i = 1; i <= 1000; i++){
+  questions.push({
+    q: `${i} + ${i} = ?`,
+    a: [`${i*2-1}`, `${i*2}`, `${i*2+1}`, `${i*2+2}`],
+    correct: 1
+  });
+}
+
+questions = questions.sort(() => Math.random() - 0.5);
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function showQuestion() {
+  answered = false;
+  document.getElementById('feedback').innerHTML = '';
+
+  if(current >= questions.length){
+    document.getElementById('question').innerText = "Quiz Completed!";
+    document.getElementById('answers').innerHTML = '';
+    document.getElementById('ad-container').innerHTML = '';
+    document.getElementById('score').innerText = "Final Score: " + score + "/" + questions.length;
+    return;
+  }
+
+  const q = questions[current];
+  document.getElementById('question').innerText = q.q;
+  
+  let answersHtml = '';
+  q.a.forEach((ans, idx) => {
+    answersHtml += `<div class="answer" onclick="checkAnswer(${idx})">${ans}</div>`;
+  });
+  document.getElementById('answers').innerHTML = answersHtml;
+
+  if(current > 0 && current % 2 === 0){
+    showBannerAd();
+  } else {
+    showPlaceholderAd();
+  }
+}
+
+function checkAnswer(selected){
+  if(answered) return;
+  answered = true;
+
+  const feedback = document.getElementById('feedback');
+
+  if(selected === questions[current].correct){
+    score++;
+    feedback.innerHTML = '<span class="correct">✔ Correct!</span>';
+  } else {
+    feedback.innerHTML = '<span class="wrong">✖ Wrong!</span>';
+  }
+
+  current++;
+
+  if(current > 0 && current % 3 === 0){
+    showInterstitialAd();
+  }
+
+  setTimeout(showQuestion, 1000);
+}
+
+function showBannerAd(){
+  const container = document.getElementById('ad-container');
+  container.innerHTML = `<div id="monetag-banner" style="width:100%; max-width:320px; height:100px;"></div>`;
+
+  const oldScript = document.getElementById('monetag-banner-script');
+  if(oldScript) oldScript.remove();
+
+  const monetagScript = document.createElement('script');
+  monetagScript.id = 'monetag-banner-script';
+  monetagScript.src = 'https://gizokraijaw.net/vignette.min.js';
+  monetagScript.dataset.zone = '10037159';
+  monetagScript.async = true;
+  monetagScript.onerror = function(){
+    document.getElementById('monetag-banner').innerHTML = '<div class="ad-placeholder">Banner Ad Placeholder</div>';
+  };
+  document.body.appendChild(monetagScript);
+}
+
+function showInterstitialAd(){
+  const modal = document.getElementById('interstitial-modal');
+  const adDiv = document.getElementById('interstitial-ad');
+  adDiv.innerHTML = '';
+
+  const interstitialScript = document.createElement('script');
+  interstitialScript.src = 'https://groleegni.net/vignette.min.js';
+  interstitialScript.dataset.zone = '10037121';
+  interstitialScript.async = true;
+  interstitialScript.onerror = function(){
+    adDiv.innerHTML = '<div class="ad-placeholder">Interstitial Ad Placeholder</div>';
+  };
+  adDiv.appendChild(interstitialScript);
+
+  modal.style.display = 'flex';
+
+  document.getElementById('close-interstitial').onclick = function(){
+    modal.style.display = 'none';
+  };
+
+  setTimeout(() => {
+    modal.style.display = 'none';
+  }, 30000);
+}
+
+function showPlaceholderAd(){
+  document.getElementById('ad-container').innerHTML =
+    '<div class="ad-placeholder">Banner Ad Placeholder</div>';
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
